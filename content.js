@@ -18,6 +18,7 @@ let modeDeteksi = "balanced";
 let aksiBlokir = "close";
 let whitelistDomains = [];
 const gagalFetchImage = new Set();
+let judulAsli = null;
 
 function normalisasi(teks) {
   return teks.toLowerCase().replace(/\s+/g, " ").trim();
@@ -55,10 +56,83 @@ async function getWorker() {
 }
 
 function tandaiDiblokir(el) {
+  el.dataset.judiBlocked = "true";
   el.style.filter = "blur(50px) grayscale(100%)";
   el.style.pointerEvents = "none";
+  el.style.userSelect = "none";
   el.title = "Konten ini diblokir karena terdeteksi judi.";
 }
+
+function cekDanMaskTitle() {
+  if (!proteksiAktif) return;
+  const title = document.title;
+  if (title && title !== "Konten Disamarkan" && deteksiKataTerlarang(title)) {
+    if (judulAsli === null) {
+      judulAsli = title;
+    }
+    document.title = "Konten Disamarkan";
+  }
+}
+
+function prosesElemenTeks(el) {
+  if (el.dataset.judiBlocked === "true") return;
+
+  if (el.tagName === "DIV" && el.firstElementChild) {
+    return;
+  }
+
+  const teks = normalisasi(el.innerText || el.textContent);
+  if (!teks) return;
+
+  if (deteksiKataTerlarang(teks)) {
+    el.dataset.judiBlocked = "true";
+    el.style.filter = "blur(8px) grayscale(100%)";
+    el.style.pointerEvents = "none";
+    el.style.userSelect = "none";
+    el.title = "Konten ini disamarkan karena terdeteksi kata terkait judi.";
+  }
+}
+
+function scanDanBlurElemenTeks(root = document.body) {
+  if (!root || !proteksiAktif) return;
+  if (domainDiWhitelist(window.location.hostname)) return;
+
+  const targetSelectors = "h1, h2, h3, h4, h5, h6, p, span, a, li, td, th, div";
+
+  if (root.matches && root.matches(targetSelectors)) {
+    prosesElemenTeks(root);
+  }
+
+  if (root.querySelectorAll) {
+    const elements = root.querySelectorAll(targetSelectors);
+    elements.forEach(prosesElemenTeks);
+  }
+}
+
+function bukaBlurElemen() {
+  document.querySelectorAll("[data-judi-blocked='true']").forEach((el) => {
+    el.style.filter = "";
+    el.style.pointerEvents = "";
+    el.style.userSelect = "";
+    el.title = "";
+    delete el.dataset.judiBlocked;
+  });
+
+  if (judulAsli !== null) {
+    document.title = judulAsli;
+    judulAsli = null;
+  }
+}
+
+// Global click event capturing to block clicks on blocked elements
+document.addEventListener("click", (e) => {
+  if (!proteksiAktif) return;
+  const blockedEl = e.target.closest("[data-judi-blocked='true']");
+  if (blockedEl) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
 
 function normalisasiDomain(input) {
   return String(input || "").toLowerCase().replace(/^www\./, "").trim();
@@ -76,6 +150,10 @@ function domainDiWhitelist(hostname) {
 function lakukanAksiBlokir() {
   if (aksiBlokir === "redirect") {
     blokirHalaman();
+    return;
+  } else if (aksiBlokir === "blur") {
+    cekDanMaskTitle();
+    scanDanBlurElemenTeks(document.body);
     return;
   }
   cobaTutupTab();
@@ -118,6 +196,12 @@ function ambilSampelTeksHalaman() {
 function cekCepatDanBlokir() {
   if (!proteksiAktif || sudahDialihkan || KATA_TERLARANG.length === 0) return false;
   if (domainDiWhitelist(window.location.hostname)) return false;
+
+  if (aksiBlokir === "blur") {
+    cekDanMaskTitle();
+    return false;
+  }
+
   const sampel = ambilSampelTeksHalaman();
   if (deteksiKataTerlarang(sampel)) {
     console.warn("Konten judi terdeteksi dari URL/judul/teks halaman.");
@@ -209,6 +293,22 @@ async function muatPengaturanAwal() {
 const observer = new MutationObserver((mutations) => {
   if (cekCepatDanBlokir()) return;
 
+  if (aksiBlokir === "blur") {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (node instanceof Element) {
+          scanDanBlurElemenTeks(node);
+          if (modeDeteksi === "strict") {
+            node.querySelectorAll("img").forEach(enqueueScan);
+          }
+        } else if (node instanceof HTMLImageElement && modeDeteksi === "strict") {
+          enqueueScan(node);
+        }
+      }
+    }
+    return;
+  }
+
   if (modeDeteksi === "strict") {
     for (const mutation of mutations) {
       for (const node of mutation.addedNodes) {
@@ -223,10 +323,20 @@ const observer = new MutationObserver((mutations) => {
 });
 
 function jalankanProteksi() {
-  if (!proteksiAktif || sudahDialihkan) return;
-  if (domainDiWhitelist(window.location.hostname)) return;
+  if (domainDiWhitelist(window.location.hostname)) {
+    bukaBlurElemen();
+    hentikanProteksi();
+    return;
+  }
 
-  if (cekCepatDanBlokir()) return;
+  if (!proteksiAktif || sudahDialihkan) return;
+
+  if (aksiBlokir === "blur") {
+    cekDanMaskTitle();
+    scanDanBlurElemenTeks(document.body);
+  } else {
+    if (cekCepatDanBlokir()) return;
+  }
 
   try {
     observer.disconnect();
@@ -248,10 +358,13 @@ function hentikanProteksi() {
   } catch (err) {}
   antrean.length = 0;
   sedangMemproses = false;
+  bukaBlurElemen();
 }
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== "sync") return;
+
+  const aksiSebelumnya = aksiBlokir;
 
   if (changes[STORAGE_KEY_ENABLED]) {
     proteksiAktif = Boolean(changes[STORAGE_KEY_ENABLED].newValue);
@@ -269,6 +382,9 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
 
   if (proteksiAktif) {
+    if (aksiSebelumnya === "blur" && aksiBlokir !== "blur") {
+      bukaBlurElemen();
+    }
     jalankanProteksi();
   } else {
     hentikanProteksi();
