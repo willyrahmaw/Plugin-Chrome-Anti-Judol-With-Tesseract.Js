@@ -52,7 +52,6 @@
     "link gacor",
     "slot jackpot",
     "slot bonus",
-    "toto",
     
     // Fitur / Bahasa Slang Judi
     "rtp slot",

@@ -19,7 +19,6 @@ let aksiBlokir = "close";
 let whitelistDomains = [];
 const gagalFetchImage = new Set();
 let judulAsli = null;
-let halamanTerindikasiJudi = false;
 
 function normalisasi(teks) {
   return teks.toLowerCase().replace(/\s+/g, " ").trim();
@@ -62,15 +61,6 @@ function tandaiDiblokir(el) {
   el.style.pointerEvents = "none";
   el.style.userSelect = "none";
   el.title = "Konten ini diblokir karena terdeteksi judi.";
-}
-
-function blurSemuaGambarHalaman() {
-  if (aksiBlokir !== "blur") return;
-  document.querySelectorAll("img").forEach((img) => {
-    if (img.dataset.judiBlocked !== "true") {
-      tandaiDiblokir(img);
-    }
-  });
 }
 
 function checkDanBlurAtributGambar(root) {
@@ -118,14 +108,11 @@ function prosesElemenTeks(el) {
   if (!teks) return;
 
   if (deteksiKataTerlarang(teks)) {
-    halamanTerindikasiJudi = true;
     el.dataset.judiBlocked = "true";
     el.style.filter = "blur(8px) grayscale(100%)";
     el.style.pointerEvents = "none";
     el.style.userSelect = "none";
     el.title = "Konten ini disamarkan karena terdeteksi kata terkait judi.";
-    
-    blurSemuaGambarHalaman();
   }
 }
 
@@ -146,7 +133,6 @@ function scanDanBlurElemenTeks(root = document.body) {
 }
 
 function bukaBlurElemen() {
-  halamanTerindikasiJudi = false;
   document.querySelectorAll("[data-judi-blocked='true']").forEach((el) => {
     el.style.filter = "";
     el.style.pointerEvents = "";
@@ -335,26 +321,14 @@ const observer = new MutationObserver((mutations) => {
       for (const node of mutation.addedNodes) {
         if (node instanceof Element) {
           scanDanBlurElemenTeks(node);
-          
-          if (halamanTerindikasiJudi) {
-            node.querySelectorAll("img").forEach(tandaiDiblokir);
-            if (node instanceof HTMLImageElement) {
-              tandaiDiblokir(node);
-            }
-          } else {
-            checkDanBlurAtributGambar(node);
-            if (modeDeteksi === "strict") {
-              node.querySelectorAll("img").forEach(enqueueScan);
-            }
+          checkDanBlurAtributGambar(node);
+          if (modeDeteksi === "strict") {
+            node.querySelectorAll("img").forEach(enqueueScan);
           }
         } else if (node instanceof HTMLImageElement) {
-          if (halamanTerindikasiJudi) {
-            tandaiDiblokir(node);
-          } else {
-            checkDanBlurAtributGambar(node);
-            if (modeDeteksi === "strict") {
-              enqueueScan(node);
-            }
+          checkDanBlurAtributGambar(node);
+          if (modeDeteksi === "strict") {
+            enqueueScan(node);
           }
         }
       }
@@ -388,9 +362,6 @@ function jalankanProteksi() {
     cekDanMaskTitle();
     scanDanBlurElemenTeks(document.body);
     checkDanBlurAtributGambar(document.body);
-    if (halamanTerindikasiJudi) {
-      blurSemuaGambarHalaman();
-    }
   } else {
     if (cekCepatDanBlokir()) return;
   }
