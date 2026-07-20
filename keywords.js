@@ -43,6 +43,16 @@
     "akun pro kamboja",
     "akun pro jepang",
     "akun pro rusia",
+    "slot thailand",
+    "SLOT NO 1 TERGACOR 2026!",
+    "live rtp",
+    "slot deposit",
+    "slot depo",
+    "pragmatic",
+    "link gacor",
+    "slot jackpot",
+    "slot bonus",
+    "toto",
     
     // Fitur / Bahasa Slang Judi
     "rtp slot",
