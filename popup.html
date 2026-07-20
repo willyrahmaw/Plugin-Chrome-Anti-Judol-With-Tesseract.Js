@@ -1,0 +1,223 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anti Judi Scanner</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --ok-bg: #ecfdf3;
+      --ok-text: #067647;
+      --off-bg: #fff4ed;
+      --off-text: #b54708;
+      --err-bg: #fef2f2;
+      --err-text: #b42318;
+      --primary: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 12px;
+      width: 290px;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .desc {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .status--on {
+      color: var(--ok-text);
+      background: var(--ok-bg);
+      border-color: #abefc6;
+    }
+
+    .status--off {
+      color: var(--off-text);
+      background: var(--off-bg);
+      border-color: #fedf89;
+    }
+
+    .status--error {
+      color: var(--err-text);
+      background: var(--err-bg);
+      border-color: #fecdca;
+    }
+
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: 0.2s ease;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.2s ease;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--primary);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .field {
+      margin-top: 12px;
+    }
+
+    .label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 12px;
+      padding: 8px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+
+    select:focus,
+    textarea:focus {
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    textarea {
+      min-height: 66px;
+      resize: vertical;
+      line-height: 1.4;
+      font-family: Arial, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="title">Proteksi Anti Judi</div>
+        <div class="subtitle">Pemblokiran konten otomatis</div>
+      </div>
+      <label class="switch" aria-label="Aktifkan proteksi">
+        <input id="toggle" type="checkbox">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="desc">
+      Saat aktif, ekstensi akan mendeteksi indikasi judi dari teks halaman dan gambar.
+    </div>
+
+    <div class="field">
+      <label class="label" for="mode">Mode Deteksi</label>
+      <select id="mode">
+        <option value="quick">Cepat (URL + judul)</option>
+        <option value="balanced">Seimbang (URL + judul + teks)</option>
+        <option value="strict">Ketat (tambahkan OCR gambar)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="label" for="action">Aksi Saat Terdeteksi</label>
+      <select id="action">
+        <option value="close">Tutup tab</option>
+        <option value="redirect">Redirect ke blocked page</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="label" for="whitelist">Whitelist Domain (satu baris satu domain)</label>
+      <textarea id="whitelist" placeholder="contoh.com&#10;news.site.id"></textarea>
+    </div>
+
+    <div id="status" class="status">Memuat pengaturan...</div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

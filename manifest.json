@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Anti-Judi OCR Scanner",
+  "version": "1.0",
+  "description": "Mendeteksi teks judi pada gambar menggunakan OCR.",
+  "permissions": ["storage", "tabs"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Anti Judi Scanner",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["tesseract.min.js", "keywords.js", "content.js"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["blocked.html"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
